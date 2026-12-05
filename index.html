@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- エラー153対策：ページ全体のリファラーポリシー -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Youtube Unblocked</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Roboto", "Arial", sans-serif;
+    background: #0f0f0f;
+    color: #f1f1f1;
+  }
+
+  /* ヘッダー */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 56px;
+    background: #0f0f0f;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    z-index: 100;
+    border-bottom: 1px solid #303030;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .logo .play-icon {
+    background: #ff0000;
+    color: #fff;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 14px;
+  }
+  .search-bar {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .search-bar input {
+    width: 100%;
+    padding: 8px 16px;
+    background: #121212;
+    border: 1px solid #303030;
+    border-radius: 20px 0 0 20px;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+  }
+  .search-bar input:focus { border-color: #1c62b9; }
+  .search-bar button {
+    padding: 8px 20px;
+    background: #222;
+    border: 1px solid #303030;
+    border-left: none;
+    border-radius: 0 20px 20px 0;
+    color: #fff;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .search-bar button:hover { background: #333; }
+
+  /* メイン */
+  main {
+    padding-top: 72px;
+    padding-left: 24px;
+    padding-right: 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* 検索結果 */
+  .results { display: flex; flex-direction: column; gap: 16px; }
+  .result-item {
+    display: flex;
+    gap: 16px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 12px;
+    transition: background 0.15s;
+  }
+  .result-item:hover { background: #272727; }
+  .result-thumb {
+    width: 246px;
+    height: 138px;
+    object-fit: cover;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background: #222;
+  }
+  .result-info { flex: 1; padding-top: 4px; }
+  .result-title {
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .result-channel { font-size: 14px; color: #aaa; margin-bottom: 4px; }
+  .result-meta { font-size: 14px; color: #aaa; }
+
+  /* プレーヤー画面 */
+  .player-view { display: none; }
+  .player-view.active { display: block; }
+  .results-view.hidden { display: none; }
+
+  .player-container {
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .player-container iframe { width: 100%; height: 100%; border: none; }
+
+  .video-title { font-size: 20px; font-weight: bold; margin-bottom: 12px; }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #272727;
+    border: none;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .back-btn:hover { background: #3a3a3a; }
+
+  /* 状態表示 */
+  .status { color: #aaa; font-size: 14px; padding: 16px 0; }
+  .error { color: #ff6b6b; }
+  .notice { color: #ffd166; font-size: 13px; padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="#" class="logo" onclick="showResults(); return false;">
+    <span class="play-icon">▶</span> Youtube Unblocked
+  </a>
+  <div class="search-bar">
+    <input type="text" id="query" placeholder="検索" onkeydown="if(event.key==='Enter') searchVideos()">
+    <button onclick="searchVideos()">🔍</button>
+  </div>
+</header>
+
+<main>
+  <!-- 検索結果ビュー -->
+  <div id="resultsView" class="results-view">
+    <div id="status" class="status">キーワードを入力して検索してください。</div>
+    <div id="notice" class="notice"></div>
+    <div id="results" class="results"></div>
+  </div>
+
+  <!-- プレーヤービュー -->
+  <div id="playerView" class="player-view">
+    <button class="back-btn" onclick="showResults()">← 検索結果に戻る</button>
+    <div class="player-container">
+      <!-- エラー153対策：referrerpolicy + allowfullscreen + allow -->
+      <iframe
+        id="ytFrame"
+        src=""
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+        loading="lazy"
+        title="YouTubeプレーヤー">
+      </iframe>
+    </div>
+    <div id="videoTitle" class="video-title"></div>
+    <div id="playerNotice" class="notice"></div>
+  </div>
+</main>
+
+<script>
+  // ===== 設定 =====
+  const API_KEY = 'AIzaSyAHpS1bBapBff4pIDPQx-qN66r4_0S4mNk'; // ← YouTube Data API v3 のキーに置き換え
+  const MAX_RESULTS = 10;
+  const ORIGIN = window.location.origin; // origin パラメータ用
+
+  // ===== DOM =====
+  const resultsView = document.getElementById('resultsView');
+  const playerView = document.getElementById('playerView');
+  const resultsDiv = document.getElementById('results');
+  const statusDiv = document.getElementById('status');
+  const noticeDiv = document.getElementById('notice');
+  const playerNotice = document.getElementById('playerNotice');
+  const ytFrame = document.getElementById('ytFrame');
+  const videoTitle = document.getElementById('videoTitle');
+
+  // ===== 検索 =====
+  async function searchVideos() {
+    const q = document.getElementById('query').value.trim();
+    if (!q) return;
+
+    if (!API_KEY || API_KEY === 'YOUR_API_KEY') {
+      statusDiv.textContent = 'APIキーが設定されていません。コード内の YOUR_API_KEY を置き換えてください。';
+      statusDiv.className = 'status error';
+      return;
+    }
+
+    showResults();
+    resultsDiv.innerHTML = '';
+    noticeDiv.textContent = '';
+    statusDiv.textContent = '検索中...';
+    statusDiv.className = 'status';
+
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${MAX_RESULTS}&q=${encodeURIComponent(q)}&key=${API_KEY}`;
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+
+      if (!data.items || data.items.length === 0) {
+        statusDiv.textContent = '検索結果が見つかりませんでした。';
+        return;
+      }
+
+      statusDiv.textContent = '';
+      data.items.forEach(item => {
+        const videoId = item.id.videoId;
+        const title = item.snippet.title;
+        const channel = item.snippet.channelTitle;
+        const thumb = item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url;
+        const published = new Date(item.snippet.publishedAt).toLocaleDateString('ja-JP');
+
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'result-item';
+        itemDiv.onclick = () => playVideo(videoId, title);
+
+        itemDiv.innerHTML = `
+          <img class="result-thumb" src="${thumb}" alt="" loading="lazy">
+          <div class="result-info">
+            <div class="result-title">${escapeHtml(title)}</div>
+            <div class="result-channel">${escapeHtml(channel)}</div>
+            <div class="result-meta">${published} 公開</div>
+          </div>
+        `;
+        resultsDiv.appendChild(itemDiv);
+      });
+    } catch (e) {
+      statusDiv.textContent = 'エラー: ' + e.message;
+      statusDiv.className = 'status error';
+    }
+  }
+
+  // ===== 再生（エラー153対策のフォールバック付き） =====
+  function playVideo(videoId, title) {
+    resultsView.classList.add('hidden');
+    playerView.classList.add('active');
+    videoTitle.textContent = title;
+    playerNotice.textContent = '';
+    window.scrollTo(0, 0);
+
+    // 1回目：通常の youtube.com + origin パラメータ
+    const primaryUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&origin=${encodeURIComponent(ORIGIN)}`;
+    ytFrame.src = primaryUrl;
+
+    // 5秒経っても読み込めない場合のフォールバック（nocookie ドメイン）
+    clearTimeout(window._fallbackTimer);
+    window._fallbackTimer = setTimeout(() => {
+      // すでに別の動画に切り替わっていたら何もしない
+      if (!ytFrame.src.includes(videoId)) return;
+      const fallbackUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&origin=${encodeURIComponent(ORIGIN)}`;
+      if (ytFrame.src !== fallbackUrl) {
+        ytFrame.src = fallbackUrl;
+        playerNotice.textContent = '通常ドメインで読み込めなかったため、nocookie ドメインで再試行しました。';
+      }
+    }, 5000);
+  }
+
+  // ===== 画面切り替え =====
+  function showResults() {
+    clearTimeout(window._fallbackTimer);
+    playerView.classList.remove('active');
+    resultsView.classList.remove('hidden');
+    ytFrame.src = '';
+    playerNotice.textContent = '';
+  }
+
+  // ===== ユーティリティ =====
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+</script>
+
+</body>
+</html>
